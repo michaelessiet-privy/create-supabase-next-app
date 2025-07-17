@@ -1,21 +1,20 @@
 "use client";
 
-import { getAccessToken, usePrivy } from "@privy-io/react-auth";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { getAccessToken, usePrivy, useWallets } from "@privy-io/react-auth";
+import { useMemo, useState } from "react";
 import WalletList from "../../components/WalletList";
+import { useSupabase } from "../../components/supabase/SupabaseProvider";
 
 export default function DashboardPage() {
   const [verifyResult, setVerifyResult] = useState();
-  const router = useRouter();
+  const { supabase } = useSupabase();
   const {
     ready,
-    authenticated,
     user,
-    logout,
     linkEmail,
     linkWallet,
     unlinkEmail,
+    authenticated,
     linkPhone,
     unlinkPhone,
     unlinkWallet,
@@ -26,19 +25,17 @@ export default function DashboardPage() {
     linkDiscord,
     unlinkDiscord,
   } = usePrivy();
-
-  useEffect(() => {
-    if (ready && !authenticated) {
-      router.push("/");
-    }
-  }, [ready, authenticated, router]);
+  const { wallets } = useWallets();
 
   const numAccounts = user?.linkedAccounts?.length || 0;
   const canRemoveAccount = numAccounts > 1;
 
   const email = user?.email;
   const phone = user?.phone;
-  const wallet = user?.wallet;
+  const wallet = useMemo(
+    () => wallets.filter((v) => v.connectorType !== "embedded")?.[0],
+    [wallets],
+  );
 
   const googleSubject = user?.google?.subject || null;
   const twitterSubject = user?.twitter?.subject || null;
@@ -62,7 +59,7 @@ export default function DashboardPage() {
           <div className="flex flex-row justify-between">
             <h1 className="text-2xl font-semibold">Privy Auth Demo</h1>
             <button
-              onClick={logout}
+              onClick={() => supabase.auth.signOut()}
               className="text-sm bg-violet-200 hover:text-violet-900 py-2 px-4 rounded-md text-violet-700"
             >
               Logout
